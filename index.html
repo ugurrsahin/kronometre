@@ -60,7 +60,7 @@ ol,ul{list-style:none}
 .tur.gorunmez{background:var(--yazi)}
 .tur.gecti{opacity:1}
 .tur.simdi{opacity:1;transform:scale(1.45);margin:0 5px}
-.duzen{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:clamp(18px,3vw,44px);align-items:start}
+.duzen{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:clamp(18px,3vw,44px);align-items:start}
 #sahne{min-height:calc(100vh - 110px);min-width:0}
 
 /* puan tablosu */
@@ -160,7 +160,7 @@ ol,ul{list-style:none}
 .final h2{font:900 clamp(30px,4.6vw,58px)/1 var(--baslik);letter-spacing:-.04em;overflow-wrap:anywhere}
 .podyum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;max-width:720px}
 .podyum div{color:#fff;padding:16px 10px;border-radius:12px 12px 0 0;text-align:center;font-weight:800;transform-origin:bottom;animation:yuksel .6s cubic-bezier(.2,1.2,.4,1) both;overflow:hidden}
-.podyum .p1{height:260px;animation-delay:1.1s}.podyum .p2{height:190px;animation-delay:.6s}.podyum .p3{height:136px;animation-delay:.1s}
+.podyum .p1{min-height:290px;animation-delay:1.1s}.podyum .p2{min-height:230px;animation-delay:.6s}.podyum .p3{min-height:180px;animation-delay:.1s}
 .podyum b{display:block;font:900 44px/1 var(--baslik)}
 .podyum .p1 b{font-size:72px}
 .podyum span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:8px;font-size:18px}
@@ -193,13 +193,15 @@ ol,ul{list-style:none}
 .final,.sonuc,.lobi{grid-template-columns:minmax(0,1fr)}
 #uyari:not(.acik){visibility:hidden}
 @media (max-width:900px){.ust .dugme.ince{padding:7px 9px;font-size:14px}.ust .ad{font-size:16px}.ust{gap:8px}}
+.tablo .isim,.liste .isim,.podyum span{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+@media (max-width:900px){.podyum span{font-size:15px}}
 </style></head><body>
 <main id="giris">
   <div>
     <h1>Kronometre</h1>
     <p class="ozet">Hedef saniyede saati durdur. Önce saati görürsün, sonra ışıklar söner ve içinden sayarsın.</p>
     <form class="form" id="girisForm" autocomplete="off">
-      <label>Adın<input id="nick" maxlength="14" placeholder="Ad girin"></label>
+      <label>Adın<input id="nick" maxlength="28" placeholder="Ad girin"></label>
       <button class="dugme ana" id="kurBtn" type="button">Oda kur</button>
       <span class="veya" id="veya">Ya da arkadaşının odasına gir:</span>
       <div class="kodsatir">
@@ -347,14 +349,14 @@ function hostMesaj(m, id){
   if(!H || typeof id !== "string") return;
   if(m.t === "tz-gir"){
     let p = H.o[id];
-    const ad = String(m.ad || "").trim().slice(0,14) || "Oyuncu";
+    const ad = String(m.ad || "").trim().slice(0,28) || "Oyuncu";
     if(H.yasak.includes(id) || H.yasak.includes(ad.toLocaleLowerCase("tr"))) return B.yolla(id, { t:"red", neden:"Oda sahibi seni odadan çıkardı." });
     if(!p){
       const eski = Object.values(H.o).find(x => !x.on && x.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"));
       if(eski){ delete H.o[eski.id]; p = eski; p.id = id; H.o[id] = p; if(H.sonuc) H.sonuc.forEach(r => { if(r.id === eski.id) r.id = id; }); }
       else{
         if(H.kilit) return B.yolla(id, { t:"red", neden:"Oda kilitli. Oda sahibinden kilidi açmasını iste." });
-        let a = ad, n = 2; while(Object.values(H.o).some(x => x.ad.toLocaleLowerCase("tr") === a.toLocaleLowerCase("tr"))) a = ad.slice(0,12) + " " + n++;
+        let a = ad, n = 2; while(Object.values(H.o).some(x => x.ad.toLocaleLowerCase("tr") === a.toLocaleLowerCase("tr"))) a = ad.slice(0,25) + " " + n++;
         p = H.o[id] = oyuncu(id, a, H.renkNo = (H.renkNo || 0) + 1);
       }
     }
@@ -440,7 +442,7 @@ function yayinla(){
    GİRİŞ / ÇIKIŞ
    ========================================================= */
 let S = null, adim = kalici.al("tz-ad") || "", girisZ = null;
-function adAl(){ const a = $("#nick").value.trim().slice(0,14); if(!a){ uyar("Önce adını yaz."); $("#nick").focus(); return null; } adim = a; kalici.koy("tz-ad", a); return a; }
+function adAl(){ const a = $("#nick").value.trim().slice(0,28); if(!a){ uyar("Önce adını yaz."); $("#nick").focus(); return null; } adim = a; kalici.koy("tz-ad", a); return a; }
 function mesgul(b){ $("#kurBtn").disabled = $("#girBtn").disabled = b; }
 async function sinirli(p){ return Promise.race([p, new Promise((_,r) => setTimeout(() => r(new Error("zaman")), 12000))]); }
 async function odaKur(){
@@ -636,14 +638,16 @@ function yay(W, l, us = 5){
   const seviye = [], bs = {};
   for(const r of l.filter(r => r.ms != null).slice().sort((a,b) => a.f - b.f)){
     const p = S.o.find(o => o.id === r.id); if(!p) continue;
-    const [x,y] = nokta(aci(r.f), RY), g = p.ad.length*8.6 + 18, cx = Math.max(g/2, Math.min(W - g/2, x));
+    const [x,y] = nokta(aci(r.f), RY), kisa = p.ad.length > 15 ? p.ad.slice(0,14).trim() + "…" : p.ad, g = kisa.length*8.6 + 18, cx = Math.max(g/2, Math.min(W - g/2, x));
     let k = 0; while(k < us-1 && seviye[k] != null && seviye[k] > cx - g/2 - 4) k++;
-    seviye[k] = cx + g/2; bs[r.id] = { x, y, cx, g, ty: y - 32 - k*27, p };
+    seviye[k] = cx + g/2; bs[r.id] = { x, y, cx, g, ty: y - 32 - k*27, p, kisa };
   }
   if(us > 2 && seviye.length < us) return yay(W, l, Math.max(2, seviye.length));
-  for(const id in bs){ const b = bs[id], c = RENKLER[b.p.renk]; const t = el("i"); t.textContent = b.p.ad;
-    s += `<g class="bayrak" data-id="${id}"><line stroke="${c}" x1="${b.x}" y1="${b.y+4}" x2="${b.x}" y2="${b.ty}"/><rect x="${b.cx-b.g/2}" y="${b.ty-12}" width="${b.g}" height="24" rx="5" fill="${c}"/><text x="${b.cx}" y="${b.ty+.5}">${t.innerHTML}</text></g>`; }
-  return `<svg class="yay" viewBox="0 0 ${W} ${H2}" role="img" aria-label="Oyuncuların hedefe uzaklığı; solda erken, sağda geç basanlar">${s}</svg>`;
+  let ust2 = "";   // isimler çizgilerin üstünde kalsın
+  for(const id in bs){ const b = bs[id], c = RENKLER[b.p.renk]; const t = el("i"); t.textContent = b.kisa;
+    s += `<g class="bayrak" data-id="${id}"><line stroke="${c}" x1="${b.x}" y1="${b.y+4}" x2="${b.x}" y2="${b.ty}"/></g>`;
+    ust2 += `<g class="bayrak" data-id="${id}"><rect x="${b.cx-b.g/2}" y="${b.ty-12}" width="${b.g}" height="24" rx="5" fill="${c}"/><text x="${b.cx}" y="${b.ty+.5}">${t.innerHTML}</text></g>`; }
+  return `<svg class="yay" viewBox="0 0 ${W} ${H2}" role="img" aria-label="Oyuncuların hedefe uzaklığı; solda erken, sağda geç basanlar">${s}${ust2}</svg>`;
 }
 function sonucEkrani(){
   document.body.classList.remove("gece"); eskiPuan = true;
